@@ -116,7 +116,7 @@ FocusScope {
                     width: parent.width
                     text: model.packageName
                     color: "#aaa"
-                    font.family: globalFonts.mono
+                    font.family: globalFonts.sans
                     font.pixelSize: vpx(12)
                     elide: Text.ElideRight
                 }
