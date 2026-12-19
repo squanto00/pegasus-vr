@@ -52,6 +52,7 @@ FocusScope {
         onOpenGameDirSettings: root.openModal("GameDirEditor.qml")
         onOpenAndroidSafSettings: root.openModal("AndroidSafEditor.qml")
         onOpenProviderSettings: root.openModal("ProviderEditor.qml")
+        onOpenAndroidAppSettings: root.openScreen("AndroidAppClassifications.qml")
         onReloadRequested: Internal.settings.reloadProviders()
     }
 
