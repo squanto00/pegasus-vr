@@ -63,6 +63,7 @@ public:
 
     Provider& setOption(const QString&, QString);
     Provider& setOption(const QString&, std::vector<QString>);
+    Provider& clearOption(const QString& key);
     const HashMap<QString, std::vector<QString>>& options() const { return m_options; }
 
 signals:
