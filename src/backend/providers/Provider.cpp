@@ -57,4 +57,10 @@ Provider& Provider::setOption(const QString& key, std::vector<QString> vals)
     return *this;
 }
 
+Provider& Provider::clearOption(const QString& key)
+{
+    m_options.erase(key);
+    return *this;
+}
+
 } // namespace providers
