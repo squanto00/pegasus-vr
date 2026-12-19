@@ -71,7 +71,7 @@ QVariantList Providers::androidApps() const
     const auto raw = QAndroidJniObject::callStaticObjectMethod(
         JNI_CLASS, "appList", APPLIST_SIGNATURE);
     const auto apps = raw.object<jobjectArray>();
-    if (apps.isNull())
+    if (apps == nullptr)
         return result;
 
     const jsize count = env->GetArrayLength(apps);
