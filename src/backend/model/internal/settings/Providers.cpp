@@ -20,6 +20,9 @@
 #include "AppSettings.h"
 #include "providers/Provider.h"
 
+#include <algorithm>
+#include <memory>
+
 #ifdef Q_OS_ANDROID
 #include <QtAndroidExtras/QAndroidJniEnvironment>
 #include <QtAndroidExtras/QAndroidJniObject>
