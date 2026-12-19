@@ -18,6 +18,7 @@
 package org.pegasus_frontend.android;
 
 import android.app.ActivityManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.app.Activity;
 import android.content.Intent;
@@ -45,8 +46,10 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 
 public class MainActivity extends org.qtproject.qt5.android.bindings.QtActivity {
@@ -66,16 +69,42 @@ public class MainActivity extends org.qtproject.qt5.android.bindings.QtActivity 
     }
 
 
-    public static App[] appList() {
+    private static void addActivities(
+            Map<String, App> apps,
+            String category,
+            boolean isVr)
+    {
         Intent intent = new Intent(Intent.ACTION_MAIN, null);
-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+        intent.addCategory(category);
         List<ResolveInfo> activities = m_pm.queryIntentActivities(intent, 0);
 
-        App[] entries = new App[activities.size()];
-        for (int i = 0; i < activities.size(); i++)
-            entries[i] = new App(m_pm, activities.get(i));
+        for (ResolveInfo info : activities) {
+            if (info.activityInfo == null || !info.activityInfo.exported)
+                continue;
 
-        return entries;
+            ApplicationInfo appInfo = info.activityInfo.applicationInfo;
+            if (appInfo == null || (appInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0)
+                continue;
+
+            String packageName = info.activityInfo.packageName;
+            if (packageName.equals(m_self.getPackageName()))
+                continue;
+
+            // VR results are collected first, so they take precedence if an app
+            // also exposes an ordinary launcher activity.
+            if (isVr || !apps.containsKey(packageName))
+                apps.put(packageName, new App(m_pm, info, isVr));
+        }
+    }
+
+
+    public static App[] appList() {
+        Map<String, App> apps = new LinkedHashMap<String, App>();
+
+        addActivities(apps, "com.oculus.intent.category.VR", true);
+        addActivities(apps, Intent.CATEGORY_LAUNCHER, false);
+
+        return apps.values().toArray(new App[apps.size()]);
     }
 
 
