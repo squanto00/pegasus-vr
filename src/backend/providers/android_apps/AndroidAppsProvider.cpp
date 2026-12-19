@@ -30,7 +30,10 @@
 
 
 namespace {
-HashMap<QString, model::Game*> find_apps_for(model::Collection& collection, providers::SearchContext& sctx)
+HashMap<QString, model::Game*> find_apps_for(
+    model::Collection& apps_collection,
+    model::Collection& vr_collection,
+    providers::SearchContext& sctx)
 {
     constexpr auto JNI_CLASS = "org/pegasus_frontend/android/MainActivity";
     constexpr auto APPLIST_METHOD = "appList";
@@ -39,6 +42,7 @@ HashMap<QString, model::Game*> find_apps_for(model::Collection& collection, prov
     constexpr auto APP_PACKAGE = "packageName";
     constexpr auto APP_LAUNCH_ACT = "launchAction";
     constexpr auto APP_LAUNCH_CPT = "launchComponent";
+    constexpr auto APP_IS_VR = "isVr";
 
 
     HashMap<QString, model::Game*> app_game_map;
@@ -55,10 +59,12 @@ HashMap<QString, model::Game*> find_apps_for(model::Collection& collection, prov
         const QString package = jni_app.callObjectMethod<jstring>(APP_PACKAGE).toString();
         const QString action = jni_app.callObjectMethod<jstring>(APP_LAUNCH_ACT).toString();
         const QString component = jni_app.callObjectMethod<jstring>(APP_LAUNCH_CPT).toString();
+        const bool is_vr = jni_app.callMethod<jboolean>(APP_IS_VR);
 
         const QString game_uri = QStringLiteral("android:") + package;
         model::Game* game_ptr = sctx.game_by_uri(game_uri);
         if (!game_ptr) {
+            model::Collection& collection = is_vr ? vr_collection : apps_collection;
             game_ptr = sctx.create_game_for(collection);
             sctx.game_add_uri(*game_ptr, game_uri);
         }
@@ -123,17 +129,22 @@ namespace providers {
 namespace android {
 
 AndroidAppsProvider::AndroidAppsProvider(QObject* parent)
-    : Provider(QLatin1String("androidapps"), QStringLiteral("Android Apps"), PROVIDER_FLAG_CACHEABLE, parent)
+    : Provider(QLatin1String("androidapps"), QStringLiteral("Quest Apps"), PROVIDER_FLAG_CACHEABLE, parent)
     , m_metahelper(display_name())
 {}
 
 Provider& AndroidAppsProvider::run(SearchContext& sctx)
 {
-    const QString COLLECTION_TAG(QStringLiteral("Android"));
-    model::Collection& collection = *sctx.get_or_create_collection(COLLECTION_TAG);
-    collection.setShortName(COLLECTION_TAG);
+    const QString APPS_TAG(QStringLiteral("Applications"));
+    const QString VR_TAG(QStringLiteral("VR Games"));
 
-    HashMap<QString, model::Game*> app_game_map = find_apps_for(collection, sctx);
+    model::Collection& apps_collection = *sctx.get_or_create_collection(APPS_TAG);
+    apps_collection.setShortName(APPS_TAG);
+
+    model::Collection& vr_collection = *sctx.get_or_create_collection(VR_TAG);
+    vr_collection.setShortName(VR_TAG);
+
+    HashMap<QString, model::Game*> app_game_map = find_apps_for(apps_collection, vr_collection, sctx);
     Log::info(display_name(), LOGMSG("%1 apps found").arg(app_game_map.size()));
     if (app_game_map.empty())
         return *this;
