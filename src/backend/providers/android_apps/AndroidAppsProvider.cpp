@@ -30,9 +30,39 @@
 
 
 namespace {
+using ClassificationOverrides = HashMap<QString, QString>;
+
+ClassificationOverrides read_classification_overrides(
+    const HashMap<QString, std::vector<QString>>& options)
+{
+    ClassificationOverrides overrides;
+    const auto option_it = options.find(QStringLiteral("classification"));
+    if (option_it == options.cend())
+        return overrides;
+
+    for (const QString& entry : option_it->second) {
+        const int separator = entry.lastIndexOf('=');
+        if (separator <= 0 || separator == entry.size() - 1)
+            continue;
+
+        const QString package = entry.left(separator).trimmed();
+        const QString classification = entry.mid(separator + 1).trimmed().toLower();
+        if (package.isEmpty())
+            continue;
+
+        if (classification == QLatin1String("vr")
+            || classification == QLatin1String("android"))
+            overrides[package] = classification;
+    }
+
+    return overrides;
+}
+
+
 HashMap<QString, model::Game*> find_apps_for(
     model::Collection& apps_collection,
     model::Collection& vr_collection,
+    const ClassificationOverrides& overrides,
     providers::SearchContext& sctx)
 {
     constexpr auto JNI_CLASS = "org/pegasus_frontend/android/MainActivity";
@@ -61,7 +91,12 @@ HashMap<QString, model::Game*> find_apps_for(
         const QString action = jni_app.callObjectMethod<jstring>(APP_LAUNCH_ACT).toString();
         const QString component = jni_app.callObjectMethod<jstring>(APP_LAUNCH_CPT).toString();
         const QString category = jni_app.callObjectMethod<jstring>(APP_LAUNCH_CAT).toString();
-        const bool is_vr = jni_app.callMethod<jboolean>(APP_IS_VR);
+
+        // Oculus category discovery is the automatic signal. User overrides always win.
+        bool is_vr = jni_app.callMethod<jboolean>(APP_IS_VR);
+        const auto override_it = overrides.find(package);
+        if (override_it != overrides.cend())
+            is_vr = override_it->second == QLatin1String("vr");
 
         const QString game_uri = QStringLiteral("android:") + package;
         model::Game* game_ptr = sctx.game_by_uri(game_uri);
@@ -146,7 +181,9 @@ Provider& AndroidAppsProvider::run(SearchContext& sctx)
     model::Collection& vr_collection = *sctx.get_or_create_collection(VR_TAG);
     vr_collection.setShortName(VR_TAG);
 
-    HashMap<QString, model::Game*> app_game_map = find_apps_for(apps_collection, vr_collection, sctx);
+    const ClassificationOverrides overrides = read_classification_overrides(options());
+    HashMap<QString, model::Game*> app_game_map =
+        find_apps_for(apps_collection, vr_collection, overrides, sctx);
     Log::info(display_name(), LOGMSG("%1 apps found").arg(app_game_map.size()));
     if (app_game_map.empty())
         return *this;
