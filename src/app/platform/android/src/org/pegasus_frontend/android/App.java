@@ -28,12 +28,16 @@ final class App {
     private final String m_app_name;
     private final String m_launch_action;
     private final String m_launch_component;
+    private final String m_launch_category;
     private final boolean m_is_vr;
 
     public App(PackageManager pm, ResolveInfo info, boolean isVr) {
         m_package_name = info.activityInfo.packageName;
         m_app_name = info.loadLabel(pm).toString();
         m_launch_action = Intent.ACTION_MAIN;
+        m_launch_category = isVr
+            ? "com.oculus.intent.category.VR"
+            : Intent.CATEGORY_LAUNCHER;
         m_launch_component = new ComponentName(
             info.activityInfo.packageName,
             info.activityInfo.name
@@ -45,5 +49,6 @@ final class App {
     public String appName() { return m_app_name; }
     public String launchAction() { return m_launch_action; }
     public String launchComponent() { return m_launch_component; }
+    public String launchCategory() { return m_launch_category; }
     public boolean isVr() { return m_is_vr; }
 }
