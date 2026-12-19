@@ -20,6 +20,7 @@
 #include "utils/MoveOnly.h"
 
 #include <QAbstractListModel>
+#include <QVariantList>
 
 
 namespace model {
@@ -48,6 +49,8 @@ public:
     };
 
     int count() const;
+    Q_INVOKABLE QVariantList androidApps() const;
+    Q_INVOKABLE void setAndroidAppClassification(const QString& packageName, const QString& classification);
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;
 
     Qt::ItemFlags flags(const QModelIndex& index) const override;
