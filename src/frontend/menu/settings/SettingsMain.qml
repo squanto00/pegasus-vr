@@ -31,6 +31,7 @@ FocusScope {
     signal openGameDirSettings
     signal openAndroidSafSettings
     signal openProviderSettings
+    signal openAndroidAppSettings
     signal reloadRequested
 
     width: parent.width
