@@ -17,6 +17,7 @@
 
 package org.pegasus_frontend.android;
 
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -27,24 +28,22 @@ final class App {
     private final String m_app_name;
     private final String m_launch_action;
     private final String m_launch_component;
+    private final boolean m_is_vr;
 
-    public App(PackageManager pm, ResolveInfo info) {
+    public App(PackageManager pm, ResolveInfo info, boolean isVr) {
         m_package_name = info.activityInfo.packageName;
         m_app_name = info.loadLabel(pm).toString();
-
-        Intent launch_intent = pm.getLaunchIntentForPackage(m_package_name);
-        if (launch_intent != null) {
-            m_launch_action = launch_intent.getAction();
-            m_launch_component = launch_intent.getComponent().flattenToShortString();
-        }
-        else {
-            m_launch_action = "";
-            m_launch_component = "";
-        }
+        m_launch_action = Intent.ACTION_MAIN;
+        m_launch_component = new ComponentName(
+            info.activityInfo.packageName,
+            info.activityInfo.name
+        ).flattenToShortString();
+        m_is_vr = isVr;
     }
 
     public String packageName() { return m_package_name; }
     public String appName() { return m_app_name; }
     public String launchAction() { return m_launch_action; }
     public String launchComponent() { return m_launch_component; }
+    public boolean isVr() { return m_is_vr; }
 }
