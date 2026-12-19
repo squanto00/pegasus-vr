@@ -164,6 +164,14 @@ FocusScope {
             section: "gaming"
         },
         SettingsEntry {
+            label: QT_TR_NOOP("Classify Quest apps...")
+            desc: QT_TR_NOOP("Choose whether detected apps belong in Applications or VR Games.")
+            type: SettingsEntry.Type.Button
+            buttonAction: root.openAndroidAppSettings
+            section: "gaming"
+            enabled: Qt.platform.os === "android"
+        },
+        SettingsEntry {
             label: QT_TR_NOOP("Reload all games")
             type: SettingsEntry.Type.Button
             buttonAction: root.reloadRequested
